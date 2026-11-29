@@ -1,0 +1,39 @@
+{
+  "name": "dsh-file-context-subagent",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "带文件的子代理：启动 subagent 时传一批文件路径，把它们的内容注入子代理的开场提示词（DSH 插件）。",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "cordis.patch.yml",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test \"test/*.test.mjs\""
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "*"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "subagent",
+    "file-context"
+  ],
+  "license": "MIT"
+}

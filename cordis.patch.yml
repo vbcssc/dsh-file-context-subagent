@@ -1,0 +1,12 @@
+# bundle 层：把插件行插进装配树。
+#
+# 当本包被列进 profile 的 `dsh.profile.bundles`，装配器会读这一层，把下面这条
+# entry 插进根条目表，host 半边的 apply() 因此被调用。本插件没有客户端半边。
+#
+# 装法：改 profile 的 package.json 两处（dependencies 里 link: 本目录，
+# dsh.profile.bundles 里加包名），然后 pnpm install 并重启。
+# 不要手改 profile 顶层的 cordis.patch.yml —— 那是 app 自己维护的层。
+- insert:
+    - id: file-context-subagent
+      name: 'dsh-file-context-subagent'
+      config: {}
