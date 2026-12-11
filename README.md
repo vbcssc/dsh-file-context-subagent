@@ -168,14 +168,29 @@ pnpm test    # node --test，全部离线，不需要 dsh 运行
 | `src/config.js` | 配置解析与校验 |
 | `src/index.js` | 插件入口：注册工具、挂 `pre-step` |
 
-**为什么 `defineTool` 用动态 import**：静态 import 在依赖对不齐时会让你整个插件模块加载失败，宿主连一条有用的报错都拿不到。动态 import 把它变成一句说明「怎么修」的错误，且加载期异常不拖垮宿主（同目录的 `dsh-camera` 在真实环境里就是这么做的）。
+**不依赖 `@deepseek-ai/*`**：工具定义是手写的普通对象，不经过 `defineTool`。独立目录的插件从**自己的**目录解析 import，不共享 dsh 的 `node_modules`——实测从插件目录跑 `import('@deepseek-ai/dsh-tools')` 直接 `ERR_MODULE_NOT_FOUND`，而在 dsh 进程里那会变成「工具静默未注册」，界面上毫无报错。手写定义换来零外部依赖，任何 profile 都能装。
 
-测试覆盖 52 项：格式与预算（`format.test.mjs`）、标记协议闭环（`prompt.test.mjs`）、用真实临时文件的展开（`expand.test.mjs`）、配置校验（`config.test.mjs`）、执行体端到端（`e2e.test.mjs`）、挂载契约（`mount.test.mjs`）、入口容错（`entry.test.mjs`）。
+**兼容 `startActivation` 的两种参数形状**：dsh 这个 API 在版本间换过。运行时读扁平字段（`spec.parent`、`spec.prompt`），更新的源码树读嵌套（`spec.request.parent`）。只写一种会在另一种上炸成 `Cannot read properties of undefined (reading 'id')`。所以两套字段都填，各版本只读自己认识的那组——见 `src/tool.js` 的 `buildActivationSpec`。
+
+测试覆盖 57 项：格式与预算（`format.test.mjs`）、标记协议闭环（`prompt.test.mjs`）、用真实临时文件的展开（`expand.test.mjs`）、配置校验（`config.test.mjs`）、执行体端到端（`e2e.test.mjs`）、挂载契约（`mount.test.mjs`）、入口与工具定义（`entry.test.mjs`）。
 
 其中最重要的两条断言是：
 
 - **内容不进父会话**：`e2e.test.mjs` 直接断言父侧发出的 `prompt` 里不含文件正文。
 - **两侧缝得上**：把父侧实际发出的提示词交给子代理侧展开逻辑，断言能补全成带内容的正文。这两处格式若各自漂移，测试会失败而不是静默不加载。
+
+### 实机验证记录
+
+除了单元测试，这个插件在真实 dsh 里跑过三层（headless profile + `--patch` overlay，不改 profile）：
+
+| 层 | 结果 | 证据 |
+|---|---|---|
+| 静态接线 | 通过 | `--dump-config` 含 `file-context-subagent` 行 |
+| 装配 | 通过 | stderr 无 `did not activate` |
+| 工具可调用 | 通过 | `tool_call.tool = subagent_with_files`，`status: completed` |
+| 内容注入 | 通过 | 返回 `1 file(s) attached`；子代理回答「我没有调用任何工具，以上完全来自你内联给出的 sample.txt」 |
+
+这一步抓到两个只看代码发现不了的问题：`ctx.fs` 漏声明导致路径全部判不存在（工具却报告成功），以及上面那个 `startActivation` 参数形状差异。
 
 ## 已知限制
 

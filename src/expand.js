@@ -152,14 +152,15 @@ async function expandMessage(message, ctx, settings, signal) {
  * @param messages - 本步被认领的消息。
  * @param ctx - 提供 `fs` 的上下文。
  * @param settings - 上限设置。
+ * @param signal - 本步的取消信号，取自 `agent/pre-step` 的 payload。
  * @returns 改写后的消息数组；无变化时返回原数组（调用方可据此跳过重建）。
  */
-export async function expandMarked(messages, ctx, settings) {
+export async function expandMarked(messages, ctx, settings, signal) {
   const list = Array.isArray(messages) ? messages : []
   const out = []
   let changed = false
   for (const message of list) {
-    const expanded = await expandMessage(message, ctx, settings, ctx.signal ?? undefined)
+    const expanded = await expandMessage(message, ctx, settings, signal)
     if (expanded !== message) changed = true
     out.push(expanded)
   }
